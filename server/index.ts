@@ -1,11 +1,18 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { checkConnection } from "./db.js";
+import { requireAuth, type AuthEnv } from "./auth.js";
+import { auth } from "./routes/auth.js";
 import { library } from "./routes/library.js";
 import { proxy } from "./routes/proxy.js";
 
-const app = new Hono();
+const app = new Hono<AuthEnv>();
 
+// Public routes
+app.route("/api/auth", auth);
+
+// Protected routes
+app.use("/api/*", requireAuth);
 app.route("/api/library", library);
 app.route("/api", proxy);
 
