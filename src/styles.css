@@ -62,14 +62,20 @@ body {
 	padding: 2rem 0 1rem;
 }
 
-.avatar-btn {
+.account-menu {
 	position: absolute;
 	top: 1.5rem;
 	right: 0;
+}
+
+.avatar-btn {
 	width: 2rem;
 	height: 2rem;
 	color: var(--text-dim);
-	text-decoration: none;
+	background: none;
+	border: none;
+	padding: 0;
+	cursor: pointer;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -82,6 +88,52 @@ body {
 
 .avatar-btn:active {
 	color: var(--accent);
+}
+
+.account-dropdown {
+	position: absolute;
+	top: calc(100% + 0.5rem);
+	right: 0;
+	background: var(--surface);
+	border: 1px solid var(--surface2);
+	border-radius: var(--radius);
+	min-width: 200px;
+	overflow: hidden;
+	z-index: 50;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.account-dropdown-email {
+	padding: 0.75rem 1rem;
+	font-size: 0.8rem;
+	color: var(--text);
+	background: var(--surface2);
+	border-bottom: 1px solid var(--surface2);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: left;
+	font-variant: small-caps;
+}
+
+.account-dropdown-item {
+	display: block;
+	width: 100%;
+	padding: 0.75rem 1rem;
+	border: none;
+	background: none;
+	color: var(--text);
+	font-size: 0.9rem;
+	text-align: left;
+	cursor: pointer;
+}
+
+.account-dropdown-item:active {
+	background: var(--surface2);
+}
+
+.account-dropdown-signout {
+	border-top: 1px solid var(--surface2);
 }
 
 .search-header h1 {

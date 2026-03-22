@@ -1,6 +1,7 @@
-import { createRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useCallback, useEffect, useReducer } from "react";
 import { protectedLayout } from "./_protected";
+import { AccountMenu } from "../components/AccountMenu";
 import { TabBar } from "../components/TabBar";
 import { HeartIcon } from "../components/HeartIcon";
 import { fetchRecent, toggleFavourite } from "../lib/api";
@@ -99,12 +100,7 @@ function ChordsPage() {
 	return (
 		<div className="home-page">
 			<header className="search-header">
-				<Link to="." search={{ account: true }} className="avatar-btn">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-						<circle cx="12" cy="8" r="4" />
-						<path d="M20 21a8 8 0 0 0-16 0" />
-					</svg>
-				</Link>
+				<AccountMenu />
 				<h1>Chords</h1>
 				<p className="tagline">Find chords. Play along.</p>
 			</header>
