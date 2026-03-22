@@ -87,42 +87,12 @@ async function generateUniqueSlugs(
 	return { artistSlug, titleSlug };
 }
 
-// GET /recent
-library.get("/recent", async (c) => {
+// GET /chords
+library.get("/chords", async (c) => {
 	const query = c.req.query();
 	const { page, limit, offset } = parsePagination(query);
-	const favouritesFirst = query.favourites_first === "true";
-
-	const orderClause = favouritesFirst
-		? sql`is_favourite DESC, last_played_at DESC NULLS LAST`
-		: sql`last_played_at DESC NULLS LAST`;
-
-	const [rows, countResult] = await Promise.all([
-		sql<SongRow[]>`
-      SELECT * FROM songs
-      WHERE last_played_at IS NOT NULL AND deleted_at IS NULL
-      ORDER BY ${orderClause}
-      LIMIT ${limit} OFFSET ${offset}
-    `,
-		sql<[{ count: string }]>`
-      SELECT COUNT(*) AS count FROM songs
-      WHERE last_played_at IS NOT NULL AND deleted_at IS NULL
-    `,
-	]);
-
-	return c.json({
-		songs: rows.map(toJson),
-		total: parseInt(countResult[0].count, 10),
-		page,
-		limit,
-	});
-});
-
-// GET /favourites
-library.get("/favourites", async (c) => {
-	const query = c.req.query();
-	const { page, limit, offset } = parsePagination(query);
-	const sort = query.sort || "date_added";
+	const favouritesOnly = query.favourites_only === "true";
+	const sort = query.sort || "last_played";
 	const order = query.order === "asc" ? "asc" : "desc";
 
 	const sortColumn =
@@ -130,23 +100,27 @@ library.get("/favourites", async (c) => {
 			? sql`artist`
 			: sort === "song_name"
 				? sql`title`
-				: sql`favourited_at`;
+				: sql`last_played_at`;
 
 	const orderClause =
 		order === "asc"
 			? sql`${sortColumn} ASC NULLS LAST`
 			: sql`${sortColumn} DESC NULLS LAST`;
 
+	const whereClause = favouritesOnly
+		? sql`WHERE is_favourite = TRUE AND deleted_at IS NULL`
+		: sql`WHERE last_played_at IS NOT NULL AND deleted_at IS NULL`;
+
 	const [rows, countResult] = await Promise.all([
 		sql<SongRow[]>`
       SELECT * FROM songs
-      WHERE is_favourite = TRUE AND deleted_at IS NULL
+      ${whereClause}
       ORDER BY ${orderClause}
       LIMIT ${limit} OFFSET ${offset}
     `,
 		sql<[{ count: string }]>`
       SELECT COUNT(*) AS count FROM songs
-      WHERE is_favourite = TRUE AND deleted_at IS NULL
+      ${whereClause}
     `,
 	]);
 
@@ -157,6 +131,7 @@ library.get("/favourites", async (c) => {
 		limit,
 	});
 });
+
 
 // GET /songs/by-slug/:artistSlug/:titleSlug
 library.get("/songs/by-slug/:artistSlug/:titleSlug", async (c) => {
@@ -230,6 +205,7 @@ library.post("/songs/:id/session", async (c) => {
 
 	const rows = await sql<SongRow[]>`
     UPDATE songs SET
+      last_played_at = NOW(),
       session_count = CASE
         WHEN last_session_at IS NULL OR last_session_at::date < CURRENT_DATE
         THEN session_count + 1
