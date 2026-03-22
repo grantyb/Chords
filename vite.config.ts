@@ -16,6 +16,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/chordpro/, ""),
       },
+      "/api/itunes": {
+        target: "https://itunes.apple.com",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/itunes/, ""),
+      },
     },
   },
 });
