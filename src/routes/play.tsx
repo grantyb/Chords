@@ -1,13 +1,13 @@
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { rootRoute } from "./__root";
+import { protectedLayout } from "./_protected";
 import { parseChordPro } from "../chordpro";
 import { HeartIcon } from "../components/HeartIcon";
 import { fetchSongBySlug, recordSession, toggleFavourite, updateSongPrefs } from "../lib/api";
 import type { ParsedSong, LibrarySong } from "../types";
 
 export const playRoute = createRoute({
-	getParentRoute: () => rootRoute,
+	getParentRoute: () => protectedLayout,
 	path: "/play/$artistSlug/$titleSlug",
 	component: SongPage,
 });

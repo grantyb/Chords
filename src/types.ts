@@ -1,3 +1,8 @@
+export interface AuthUser {
+	id: string;
+	email: string;
+}
+
 export interface SongResult {
 	songId: number;
 	revisionId: number;

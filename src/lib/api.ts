@@ -1,4 +1,65 @@
-import type { LibrarySong, SearchEntry } from "../types";
+import type { AuthUser, LibrarySong, SearchEntry } from "../types";
+
+// Auth
+
+export async function signIn(email: string, password: string): Promise<AuthUser> {
+	const res = await fetch("/api/auth/signin", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ email, password }),
+	});
+	if (!res.ok) {
+		const json = await res.json();
+		throw new Error(json.error || "Sign in failed");
+	}
+	const json = await res.json();
+	return json.user;
+}
+
+export async function signUp(email: string, password: string): Promise<AuthUser> {
+	const res = await fetch("/api/auth/signup", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ email, password }),
+	});
+	if (!res.ok) {
+		const json = await res.json();
+		throw new Error(json.error || "Sign up failed");
+	}
+	const json = await res.json();
+	return json.user;
+}
+
+export async function signOut(): Promise<void> {
+	await fetch("/api/auth/signout", { method: "POST" });
+}
+
+export async function fetchMe(): Promise<AuthUser> {
+	const res = await fetch("/api/auth/me");
+	if (!res.ok) throw new Error("Not authenticated");
+	const json = await res.json();
+	return json.user;
+}
+
+export async function updateAccount(data: {
+	email?: string;
+	currentPassword?: string;
+	newPassword?: string;
+}): Promise<AuthUser> {
+	const res = await fetch("/api/auth/me", {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(data),
+	});
+	if (!res.ok) {
+		const json = await res.json();
+		throw new Error(json.error || "Update failed");
+	}
+	const json = await res.json();
+	return json.user;
+}
+
+// Library
 
 interface PaginatedResponse {
 	songs: LibrarySong[];
