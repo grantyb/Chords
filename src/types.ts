@@ -1,6 +1,6 @@
 export interface SongResult {
   songId: number;
-  revisionId?: number;
+  revisionId: number;
   title: string;
   artist: string;
   chordsPresent?: boolean;

@@ -5,22 +5,19 @@ import { parseChordPro } from "../chordpro";
 import type { ParsedSong } from "../types";
 
 interface SongSearch {
-  revisionId?: number;
+  revisionId: number;
 }
 
 export const songRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/song/$songId",
   validateSearch: (search: Record<string, unknown>): SongSearch => ({
-    revisionId: search.revisionId ? Number(search.revisionId) : undefined,
+    revisionId: Number(search.revisionId),
   }),
   component: SongPage,
 });
 
-async function fetchChordPro(
-  songId: string,
-  revisionId?: number,
-): Promise<string> {
+async function fetchChordPro(songId: string): Promise<string> {
   // Step 1: Get chord metadata to find the chordpro key
   const chordsRes = await fetch(`/api/songsterr/api/chords/${songId}`);
   if (!chordsRes.ok) throw new Error("Failed to fetch chord info");
@@ -29,11 +26,11 @@ async function fetchChordPro(
   const chordproKey = chordsData.chordpro;
   if (!chordproKey) throw new Error("No ChordPro data available for this song");
 
-  const revId = revisionId ?? chordsData.revisionId ?? 1;
+  const chordsRevisionId = chordsData.chordsRevisionId;
 
   // Step 2: Fetch the actual ChordPro content
   const cpRes = await fetch(
-    `/api/chordpro/${songId}/${revId}/${chordproKey}.chordpro`,
+    `/api/chordpro/${songId}/${chordsRevisionId}/${chordproKey}.chordpro`,
   );
   if (!cpRes.ok) throw new Error("Failed to fetch ChordPro data");
   return cpRes.text();
@@ -41,7 +38,6 @@ async function fetchChordPro(
 
 function SongPage() {
   const { songId } = songRoute.useParams();
-  const { revisionId } = songRoute.useSearch();
   const [song, setSong] = useState<ParsedSong | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,13 +52,14 @@ function SongPage() {
   // Active chord index for highlighting
   const [activeChordIdx, setActiveChordIdx] = useState(0);
   const chordElements = useRef<HTMLElement[]>([]);
+  const lineElements = useRef<HTMLElement[]>([]);
 
   useEffect(() => {
-    fetchChordPro(songId, revisionId)
+    fetchChordPro(songId)
       .then((raw) => setSong(parseChordPro(raw)))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [songId, revisionId]);
+  }, [songId]);
 
   // Auto-scroll loop
   const tick = useCallback(
@@ -114,6 +111,41 @@ function SongPage() {
     [],
   );
 
+  const registerLine = useCallback(
+    (idx: number) => (el: HTMLElement | null) => {
+      if (el) lineElements.current[idx] = el;
+    },
+    [],
+  );
+
+  const handleLineClick = useCallback(
+    (lineIdx: number) => {
+      const container = scrollRef.current;
+      const el = lineElements.current[lineIdx];
+      if (!container || !el) return;
+
+      const targetTop =
+        el.offsetTop - container.clientHeight / 2 + el.offsetHeight / 2;
+      container.scrollTo({ top: targetTop, behavior: "smooth" });
+
+      // Update active chord to the first chord in or before this line
+      const lineTop = el.offsetTop;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      chordElements.current.forEach((ce, i) => {
+        if (ce) {
+          const dist = Math.abs(ce.offsetTop - lineTop);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        }
+      });
+      setActiveChordIdx(bestIdx);
+    },
+    [],
+  );
+
   if (loading) return <div className="loading">Loading song...</div>;
   if (error)
     return (
@@ -142,24 +174,40 @@ function SongPage() {
 
       <div className="scroll-container" ref={scrollRef}>
         <div className="song-content">
+          <div className="scroll-start-padding" />
           {song.lines.map((line, li) => {
             if (line.type === "section") {
               return (
-                <div key={li} className="section-header">
+                <div
+                  key={li}
+                  ref={registerLine(li)}
+                  className="section-header"
+                  onClick={() => handleLineClick(li)}
+                >
                   {line.section}
                 </div>
               );
             }
             if (line.type === "comment") {
               return (
-                <div key={li} className="comment-line">
+                <div
+                  key={li}
+                  ref={registerLine(li)}
+                  className="comment-line"
+                  onClick={() => handleLineClick(li)}
+                >
                   {line.text}
                 </div>
               );
             }
             // Regular line with chords + lyrics
             return (
-              <div key={li} className="song-line">
+              <div
+                key={li}
+                ref={registerLine(li)}
+                className="song-line"
+                onClick={() => handleLineClick(li)}
+              >
                 {line.chunks?.map((chunk, ci) => {
                   const idx = chunk.chord ? chordCounter++ : -1;
                   return (

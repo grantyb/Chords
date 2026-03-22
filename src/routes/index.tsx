@@ -68,7 +68,7 @@ function SearchPage() {
       {results.length > 0 && (
         <ul className="results-list">
           {results.map((song) => (
-            <li key={`${song.songId}-${song.revisionId ?? 0}`} className="result-item">
+            <li key={`${song.songId}-${song.revisionId}`} className="result-item">
               <button
                 className="result-button"
                 onClick={() =>
