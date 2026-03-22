@@ -1,12 +1,12 @@
-import { createRoute, useNavigate } from "@tanstack/react-router";
+import { createRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useCallback, useEffect } from "react";
-import { rootRoute } from "./__root";
+import { protectedLayout } from "./_protected";
 import { TabBar } from "../components/TabBar";
 import { recordPlay, fetchSearches, saveSearch, deleteSearch } from "../lib/api";
 import type { SongResult, SearchEntry } from "../types";
 
 export const indexRoute = createRoute({
-	getParentRoute: () => rootRoute,
+	getParentRoute: () => protectedLayout,
 	path: "/",
 	component: SearchPage,
 });
@@ -84,6 +84,12 @@ function SearchPage() {
 	return (
 		<div className="home-page">
 			<header className="search-header">
+				<Link to="." search={{ account: true }} className="avatar-btn">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+						<circle cx="12" cy="8" r="4" />
+						<path d="M20 21a8 8 0 0 0-16 0" />
+					</svg>
+				</Link>
 				<h1>Chords</h1>
 				<p className="tagline">Find chords. Play along.</p>
 			</header>

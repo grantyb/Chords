@@ -1,6 +1,6 @@
-import { createRoute, useNavigate } from "@tanstack/react-router";
+import { createRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useCallback, useEffect, useReducer } from "react";
-import { rootRoute } from "./__root";
+import { protectedLayout } from "./_protected";
 import { TabBar } from "../components/TabBar";
 import { HeartIcon } from "../components/HeartIcon";
 import { fetchRecent, toggleFavourite } from "../lib/api";
@@ -16,7 +16,7 @@ interface ChordsSearch {
 }
 
 export const chordsRoute = createRoute({
-	getParentRoute: () => rootRoute,
+	getParentRoute: () => protectedLayout,
 	path: "/chords",
 	component: ChordsPage,
 	validateSearch: (search: Record<string, unknown>): ChordsSearch => ({
@@ -99,6 +99,12 @@ function ChordsPage() {
 	return (
 		<div className="home-page">
 			<header className="search-header">
+				<Link to="." search={{ account: true }} className="avatar-btn">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+						<circle cx="12" cy="8" r="4" />
+						<path d="M20 21a8 8 0 0 0-16 0" />
+					</svg>
+				</Link>
 				<h1>Chords</h1>
 				<p className="tagline">Find chords. Play along.</p>
 			</header>
@@ -113,7 +119,7 @@ function ChordsPage() {
 							value={sortOption}
 							onChange={(e) =>
 								navigate({
-									search: (prev) => ({ ...prev, sort: e.target.value as SortOption }),
+									search: (prev: Record<string, unknown>) => ({ ...prev, sort: e.target.value as SortOption }),
 									replace: true,
 								})
 							}
@@ -127,7 +133,7 @@ function ChordsPage() {
 							className={`fav-btn ${favouritesOnly ? "is-fav" : ""}`}
 							onClick={() =>
 								navigate({
-									search: (prev) => ({ ...prev, fav: !favouritesOnly || undefined }),
+									search: (prev: Record<string, unknown>) => ({ ...prev, fav: !favouritesOnly || undefined }),
 									replace: true,
 								})
 							}
