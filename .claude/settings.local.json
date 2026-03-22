@@ -11,7 +11,10 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git branch:*)",
-      "Bash(git checkout:*)"
+      "Bash(git checkout:*)",
+      "Bash(curl -s \"https://www.songsterr.com/api/chords/15712\")",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s \"https://chordpro2.songsterr.com/15712/15712/-Znt0tMAkdJY4h-yIwTcd.chordpro\")"
     ]
   }
 }
