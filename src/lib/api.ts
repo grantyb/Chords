@@ -10,34 +10,24 @@ interface PaginatedResponse {
 export async function fetchRecent(
 	page = 1,
 	limit = 20,
-	favouritesFirst = false,
+	options: {
+		favouritesOnly?: boolean;
+		sort?: "last_played" | "artist" | "song_name";
+		order?: "asc" | "desc";
+	} = {},
 ): Promise<PaginatedResponse> {
 	const params = new URLSearchParams({
 		page: String(page),
 		limit: String(limit),
 	});
-	if (favouritesFirst) params.set("favourites_first", "true");
-	const res = await fetch(`/api/library/recent?${params}`);
-	if (!res.ok) throw new Error("Failed to fetch recent songs");
+	if (options.favouritesOnly) params.set("favourites_only", "true");
+	if (options.sort) params.set("sort", options.sort);
+	if (options.order) params.set("order", options.order);
+	const res = await fetch(`/api/library/chords?${params}`);
+	if (!res.ok) throw new Error("Failed to fetch chords");
 	return res.json();
 }
 
-export async function fetchFavourites(
-	page = 1,
-	limit = 20,
-	sort: "artist" | "date_added" | "song_name" = "date_added",
-	order: "asc" | "desc" = "desc",
-): Promise<PaginatedResponse> {
-	const params = new URLSearchParams({
-		page: String(page),
-		limit: String(limit),
-		sort,
-		order,
-	});
-	const res = await fetch(`/api/library/favourites?${params}`);
-	if (!res.ok) throw new Error("Failed to fetch favourites");
-	return res.json();
-}
 
 export async function recordPlay(data: {
 	source: string;

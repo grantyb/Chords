@@ -2,8 +2,7 @@ import { Link, useMatchRoute } from "@tanstack/react-router";
 
 const tabs = [
 	{ to: "/", label: "Search" },
-	{ to: "/recent", label: "Recent" },
-	{ to: "/favourites", label: "Favourites" },
+	{ to: "/chords", label: "Chords" },
 ] as const;
 
 export function TabBar() {
