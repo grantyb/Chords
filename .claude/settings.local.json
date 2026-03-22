@@ -14,7 +14,13 @@
       "Bash(git checkout:*)",
       "Bash(curl -s \"https://www.songsterr.com/api/chords/15712\")",
       "Bash(python3 -m json.tool)",
-      "Bash(curl -s \"https://chordpro2.songsterr.com/15712/15712/-Znt0tMAkdJY4h-yIwTcd.chordpro\")"
+      "Bash(curl -s \"https://chordpro2.songsterr.com/15712/15712/-Znt0tMAkdJY4h-yIwTcd.chordpro\")",
+      "Bash(pnpm --version)",
+      "Bash(pnpm add:*)",
+      "Bash(psql:*)",
+      "Bash(git reset:*)",
+      "Bash(pnpm exec:*)",
+      "Bash(echo:*)"
     ]
   }
 }
