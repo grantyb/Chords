@@ -1,4 +1,4 @@
-import { createRoute, Link } from "@tanstack/react-router";
+import { createRoute, useRouter } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { rootRoute } from "./__root";
 import { parseChordPro } from "../chordpro";
@@ -50,6 +50,7 @@ async function fetchChordPro(sourceId: string): Promise<ChordProResult> {
 }
 
 function SongPage() {
+	const router = useRouter();
 	const { artistSlug, titleSlug } = playRoute.useParams();
 	const [song, setSong] = useState<ParsedSong | null>(null);
 	const [artworkUrl, setArtworkUrl] = useState<string | null>(null);
@@ -65,7 +66,6 @@ function SongPage() {
 
 	// Render state — synced from animation refs
 	const [activeChordIdx, setActiveChordIdx] = useState(0);
-	const [chordProgress, setChordProgress] = useState(0);
 
 	// DOM refs
 	const chordElements = useRef<HTMLElement[]>([]);
@@ -83,7 +83,6 @@ function SongPage() {
 		lastTime: 0,
 		totalChords: 0,
 		lastRenderedChord: -1,
-		lastRenderedWords: -1,
 	});
 
 	useEffect(() => {
@@ -185,7 +184,7 @@ function SongPage() {
 		const el = chordElements.current[chordIdx];
 		const container = scrollRef.current;
 		if (!el || !container) return;
-		const targetTop = el.offsetTop - container.clientHeight * 0.35;
+		const targetTop = el.offsetTop - container.clientHeight * 0.55;
 		container.scrollTo({ top: targetTop, behavior: "smooth" });
 	}, []);
 
@@ -200,25 +199,21 @@ function SongPage() {
 			const duration = baseDuration / speedRef.current;
 
 			const rawProgress = Math.min(state.elapsed / duration, 1);
-			const highlightCount = Math.ceil(rawProgress * wordCount);
 
-			if (state.chordIdx !== state.lastRenderedChord || highlightCount !== state.lastRenderedWords) {
+			if (state.chordIdx !== state.lastRenderedChord) {
 				setActiveChordIdx(state.chordIdx);
-				setChordProgress(rawProgress >= 1 ? 1 : highlightCount / wordCount);
 				state.lastRenderedChord = state.chordIdx;
-				state.lastRenderedWords = highlightCount;
 			}
 
 			if (rawProgress >= 1) {
 				if (state.chordIdx < state.totalChords - 1) {
 					state.chordIdx++;
 					state.elapsed = 0;
-					state.lastRenderedWords = -1;
 
 					const el = chordElements.current[state.chordIdx];
 					const container = scrollRef.current;
 					if (el && container) {
-						const targetTop = el.offsetTop - container.clientHeight * 0.35;
+						const targetTop = el.offsetTop - container.clientHeight * 0.55;
 						container.scrollTo({ top: targetTop, behavior: "smooth" });
 					}
 				} else {
@@ -249,9 +244,7 @@ function SongPage() {
 			playRef.current.chordIdx = clamped;
 			playRef.current.elapsed = 0;
 			playRef.current.lastRenderedChord = -1;
-			playRef.current.lastRenderedWords = -1;
 			setActiveChordIdx(clamped);
-			setChordProgress(0);
 			scrollToChord(clamped);
 		},
 		[scrollToChord],
@@ -323,22 +316,23 @@ function SongPage() {
 		return (
 			<div className="error-page">
 				<p>{error}</p>
-				<Link to="/" className="back-link">
-					&larr; Back to search
-				</Link>
+				<button className="back-link" onClick={() => router.history.back()}>
+					&larr; Back
+				</button>
 			</div>
 		);
 	if (!song) return null;
 
 	const activeLineIdx = chordToLineIdx.current[activeChordIdx] ?? -1;
+
 	let chordCounter = 0;
 
 	return (
 		<div className="song-page">
 			<nav className="song-nav">
-				<Link to="/" className="back-link">
+				<button className="back-link" onClick={() => router.history.back()}>
 					&larr;
-				</Link>
+				</button>
 				<div className="song-info">
 					{song.title && <span className="nav-title">{song.title}</span>}
 					{song.artist && <span className="nav-artist">{song.artist}</span>}
@@ -362,20 +356,22 @@ function SongPage() {
 					<div className="song-hero">
 						{artworkUrl && <div className="song-hero-bg" style={{ backgroundImage: `url(${artworkUrl})` }} />}
 						<div className="song-hero-content">
-							{artworkUrl && <img className="song-hero-artwork" src={artworkUrl} alt="Album artwork" />}
-							<div className="song-hero-text">
-								{song.title && <h1 className="song-hero-title">{song.title}</h1>}
-								{song.artist && <p className="song-hero-artist">{song.artist}</p>}
-								{uniqueChords.length > 0 && (
-									<div className="song-hero-chords">
-										{uniqueChords.map((chord) => (
-											<span key={chord} className="song-hero-chord">
-												{chord}
-											</span>
-										))}
-									</div>
-								)}
+							<div className="song-hero-lockup">
+								{artworkUrl && <img className="song-hero-artwork" src={artworkUrl} alt="Album artwork" />}
+								<div className="song-hero-text">
+									{song.title && <h1 className="song-hero-title">{song.title}</h1>}
+									{song.artist && <p className="song-hero-artist">{song.artist}</p>}
+								</div>
 							</div>
+							{uniqueChords.length > 0 && (
+								<div className="song-hero-chords">
+									{uniqueChords.map((chord) => (
+										<span key={chord} className="song-hero-chord">
+											{chord}
+										</span>
+									))}
+								</div>
+							)}
 						</div>
 					</div>
 					{song.lines.map((line, li) => {
@@ -397,14 +393,13 @@ function SongPage() {
 							<div key={li} ref={registerLine(li)} className={`song-line ${li === activeLineIdx ? "active-line" : ""}`} onClick={() => handleLineClick(li)}>
 								{line.chunks?.map((chunk, ci) => {
 									const idx = chunk.chord ? chordCounter++ : -1;
-									const isActive = idx === activeChordIdx;
-									const isPast = idx >= 0 && idx < activeChordIdx;
+									const onActiveLine = li === activeLineIdx;
 									return (
 										<span key={ci} className="chunk">
 											{chunk.chord && (
 												<span
 													ref={idx >= 0 ? registerChord(idx, li, chunk.lyric) : undefined}
-													className={`chord ${isActive ? "active" : ""} ${isPast ? "past" : ""}`}
+													className={`chord ${onActiveLine ? "active" : ""}`}
 													onClick={(e) => {
 														e.stopPropagation();
 														if (idx >= 0) handleChordClick(idx);
@@ -413,7 +408,7 @@ function SongPage() {
 													{chunk.chord}
 												</span>
 											)}
-											<WordHighlight text={chunk.lyric} isActive={isActive} isPast={isPast} progress={isActive ? chordProgress : 0} />
+											<span className="lyric">{chunk.lyric}</span>
 										</span>
 									);
 								})}
@@ -427,7 +422,7 @@ function SongPage() {
 
 			<div className="controls">
 				<button className="skip-btn" onClick={skipBack}>
-					⏮
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="3" height="16" /><polygon points="22,4 9,12 22,20" /><polygon points="13,4 0,12 13,20" transform="translate(5,0)" /></svg>
 				</button>
 				<button
 					className={`play-btn ${playing ? "playing" : ""}`}
@@ -443,58 +438,25 @@ function SongPage() {
 						});
 					}}
 				>
-					{playing ? "⏸" : "▶"}
+					{playing ? (
+						<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="3" width="5" height="18" rx="1" /><rect x="14" y="3" width="5" height="18" rx="1" /></svg>
+					) : (
+						<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 21,12 5,21" /></svg>
+					)}
 				</button>
 				<button className="skip-btn" onClick={skipForward}>
-					⏭
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="2,4 15,12 2,20" /><polygon points="11,4 24,12 11,20" transform="translate(-4,0)" /><rect x="19" y="4" width="3" height="16" /></svg>
 				</button>
 				<div className="speed-controls">
-					<button className="speed-btn" onClick={() => setSpeed((s) => Math.max(0.25, s - 0.25))}>
+					<button className="speed-btn" onClick={() => setSpeed((s) => Math.max(0.05, Math.round((s - 0.05) * 100) / 100))}>
 						−
 					</button>
 					<span className="speed-label">{speed.toFixed(2)}x</span>
-					<button className="speed-btn" onClick={() => setSpeed((s) => Math.min(5, s + 0.25))}>
+					<button className="speed-btn" onClick={() => setSpeed((s) => Math.min(5, Math.round((s + 0.05) * 100) / 100))}>
 						+
 					</button>
 				</div>
 			</div>
 		</div>
-	);
-}
-
-function WordHighlight({ text, isActive, isPast, progress }: { text: string; isActive: boolean; isPast: boolean; progress: number }) {
-	if (!text) return null;
-
-	if (isPast) {
-		return <span className="lyric sung">{text}</span>;
-	}
-
-	if (!isActive) {
-		return <span className="lyric">{text}</span>;
-	}
-
-	const parts = text.split(/(\s+)/);
-	const words = parts.filter((p) => p.trim());
-	const highlightCount = Math.ceil(progress * words.length);
-
-	let wordIdx = 0;
-	return (
-		<span className="lyric">
-			{parts.map((part, i) => {
-				if (!part.trim())
-					return (
-						<span key={i} className={wordIdx <= highlightCount ? "word-sung" : ""}>
-							{part}
-						</span>
-					);
-				const highlighted = wordIdx < highlightCount;
-				wordIdx++;
-				return (
-					<span key={i} className={highlighted ? "word-sung" : "word-upcoming"}>
-						{part}
-					</span>
-				);
-			})}
-		</span>
 	);
 }
