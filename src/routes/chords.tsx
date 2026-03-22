@@ -2,6 +2,7 @@ import { createRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useCallback, useEffect, useReducer } from "react";
 import { rootRoute } from "./__root";
 import { TabBar } from "../components/TabBar";
+import { HeartIcon } from "../components/HeartIcon";
 import { fetchRecent, toggleFavourite } from "../lib/api";
 import type { LibrarySong } from "../types";
 
@@ -131,7 +132,7 @@ function ChordsPage() {
 								})
 							}
 						>
-							{favouritesOnly ? "\u2665" : "\u2661"}
+							<HeartIcon />
 						</button>
 					</div>
 
@@ -160,7 +161,7 @@ function ChordsPage() {
 								<div className="library-item-meta">
 									{song.lastPlayedAt && <span className="last-played"><TimeAgo dateStr={song.lastPlayedAt} /></span>}
 									<button className={`fav-btn small ${song.isFavourite ? "is-fav" : ""}`} onClick={(e) => handleToggleFavourite(song, e)}>
-										{song.isFavourite ? "\u2665" : "\u2661"}
+										<HeartIcon />
 									</button>
 									<span className="play-count">{song.sessionCount}x</span>
 								</div>

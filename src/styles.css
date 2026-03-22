@@ -594,6 +594,7 @@ body {
 	border-radius: 6px;
 	background: var(--surface);
 	color: var(--text);
+	color-scheme: dark;
 	font-size: 0.8rem;
 	cursor: pointer;
 	outline: none;
@@ -656,10 +657,6 @@ body {
 	white-space: nowrap;
 }
 
-.fav-badge {
-	color: #e53935;
-	font-size: 0.9rem;
-}
 
 /* ---- Favourite Button ---- */
 
@@ -672,6 +669,8 @@ body {
 	padding: 0.25rem;
 	line-height: 1;
 	margin-left: auto;
+	display: flex;
+	align-items: center;
 	transition:
 		color 0.15s,
 		transform 0.15s;

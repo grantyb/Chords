@@ -2,6 +2,7 @@ import { createRoute, useRouter } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { rootRoute } from "./__root";
 import { parseChordPro } from "../chordpro";
+import { HeartIcon } from "../components/HeartIcon";
 import { fetchSongBySlug, recordSession, toggleFavourite, updateSongPrefs } from "../lib/api";
 import type { ParsedSong, LibrarySong } from "../types";
 
@@ -346,7 +347,7 @@ function SongPage() {
 								.catch(() => {});
 						}}
 					>
-						{librarySong.isFavourite ? "\u2665" : "\u2661"}
+						<HeartIcon />
 					</button>
 				)}
 			</nav>
