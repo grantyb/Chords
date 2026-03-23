@@ -300,6 +300,7 @@ body {
 	flex: 1;
 	overflow-y: auto;
 	-webkit-overflow-scrolling: touch;
+	container-type: inline-size;
 }
 
 /* ---- Song Hero Header ---- */
@@ -431,6 +432,23 @@ body {
 .song-line.active-line {
 	background: rgba(79, 195, 247, 0.06);
 	border-left-color: var(--accent);
+}
+
+.song-line.tab-line {
+	min-height: 0;
+	padding: 0 0.25rem;
+	margin-left: -0.75rem;
+	margin-right: -1rem;
+	border-left: none;
+	line-height: 1;
+	letter-spacing: -0.1em;
+	font-size: clamp(6px, calc((100cqi - 0.5rem) / var(--max-tab-chars, 1) / 0.52), 1.2rem);
+}
+
+.song-line.prose-line {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	line-height: 1.5;
+	min-height: 0;
 }
 
 .chunk {

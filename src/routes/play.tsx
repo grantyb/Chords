@@ -30,6 +30,21 @@ export const editChordsRoute = createRoute({
 });
 
 
+const TAB_LINE_RE = /^[A-Ga-g]#?\|/;
+
+function isTabLine(line: { chunks?: { chord?: string; lyric: string }[] }): boolean {
+	if (!line.chunks || line.chunks.length !== 1 || line.chunks[0].chord) return false;
+	return TAB_LINE_RE.test(line.chunks[0].lyric);
+}
+
+function isProseLine(line: { chunks?: { chord?: string; lyric: string }[] }): boolean {
+	if (!line.chunks || line.chunks.length === 0) return false;
+	if (line.chunks.some((c) => c.chord)) return false;
+	const text = line.chunks.map((c) => c.lyric).join("");
+	if (!text.trim()) return false;
+	return !TAB_LINE_RE.test(text);
+}
+
 function goBack(navigate: ReturnType<typeof useNavigate>) {
 	if (window.history.length > 1) {
 		window.history.back();
@@ -147,6 +162,17 @@ function SongPage() {
 			}
 		}
 		return [...seen];
+	}, [song]);
+
+	const maxTabChars = useMemo(() => {
+		if (!song) return 0;
+		let max = 0;
+		for (const line of song.lines) {
+			if (isTabLine(line)) {
+				max = Math.max(max, line.chunks![0].lyric.length);
+			}
+		}
+		return max;
 	}, [song]);
 
 	const scrollToChord = useCallback((chordIdx: number) => {
@@ -329,7 +355,7 @@ function SongPage() {
 			</nav>
 
 			<div className="scroll-container" ref={scrollRef}>
-				<div className="song-content">
+				<div className="song-content" style={maxTabChars ? { '--max-tab-chars': maxTabChars } as React.CSSProperties : undefined}>
 					<div className="song-hero">
 						{artworkUrl && <div className="song-hero-bg" style={{ backgroundImage: `url(${artworkUrl})` }} />}
 						<div className="song-hero-content">
@@ -366,8 +392,10 @@ function SongPage() {
 								</div>
 							);
 						}
+						const tab = isTabLine(line);
+						const prose = !tab && isProseLine(line);
 						return (
-							<div key={li} ref={registerLine(li)} className={`song-line ${li === activeLineIdx ? "active-line" : ""}`} onClick={() => handleLineClick(li)}>
+							<div key={li} ref={registerLine(li)} className={`song-line${tab ? " tab-line" : ""}${prose ? " prose-line" : ""}${li === activeLineIdx ? " active-line" : ""}`} onClick={() => handleLineClick(li)}>
 								{line.chunks?.map((chunk, ci) => {
 									const idx = chunk.chord ? chordCounter++ : -1;
 									const onActiveLine = li === activeLineIdx;
