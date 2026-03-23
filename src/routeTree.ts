@@ -4,7 +4,7 @@ import { signUpRoute } from "./routes/signup";
 import { protectedLayout } from "./routes/_protected";
 import { indexRoute } from "./routes/index";
 import { chordsRoute } from "./routes/chords";
-import { playRoute } from "./routes/play";
+import { playRoute, editChordsRoute } from "./routes/play";
 
 export const routeTree = rootRoute.addChildren([
 	signInRoute,
@@ -12,6 +12,8 @@ export const routeTree = rootRoute.addChildren([
 	protectedLayout.addChildren([
 		indexRoute,
 		chordsRoute,
-		playRoute,
+		playRoute.addChildren([
+			editChordsRoute,
+		]),
 	]),
 ]);

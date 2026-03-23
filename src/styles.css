@@ -733,6 +733,27 @@ body {
 }
 
 
+/* ---- Edit Button ---- */
+
+.edit-btn {
+	background: none;
+	border: none;
+	cursor: pointer;
+	color: var(--text-dim);
+	padding: 0.25rem;
+	line-height: 1;
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	transition:
+		color 0.15s,
+		transform 0.15s;
+}
+
+.edit-btn:active {
+	transform: scale(0.85);
+}
+
 /* ---- Favourite Button ---- */
 
 .fav-btn {
@@ -743,7 +764,7 @@ body {
 	color: var(--text-dim);
 	padding: 0.25rem;
 	line-height: 1;
-	margin-left: auto;
+	margin-left: 0.25rem;
 	display: flex;
 	align-items: center;
 	transition:
@@ -999,6 +1020,68 @@ body {
 	display: flex;
 	flex-direction: column;
 	gap: 1.5rem;
+}
+
+/* ---- Edit Chords Modal ---- */
+
+.edit-chords-modal {
+	max-width: 600px;
+	max-height: 90vh;
+}
+
+.edit-chords-modal .modal-body {
+	gap: 1rem;
+	flex: 1;
+	min-height: 0;
+}
+
+.edit-chords-textarea {
+	width: 100%;
+	min-height: 50vh;
+	background: var(--surface);
+	color: var(--text);
+	border: 1px solid var(--surface2);
+	border-radius: var(--radius);
+	padding: 0.75rem;
+	font-family: monospace;
+	font-size: 0.85rem;
+	line-height: 1.5;
+	resize: vertical;
+}
+
+.edit-chords-textarea:focus {
+	outline: none;
+	border-color: var(--accent);
+}
+
+.edit-chords-actions {
+	display: flex;
+	gap: 0.5rem;
+	justify-content: flex-end;
+}
+
+.edit-chords-btn {
+	padding: 0.5rem 1.25rem;
+	border-radius: var(--radius);
+	border: none;
+	cursor: pointer;
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+.edit-chords-btn.cancel {
+	background: var(--surface2);
+	color: var(--text);
+}
+
+.edit-chords-btn.save {
+	background: var(--accent);
+	color: #fff;
+}
+
+.edit-chords-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
 }
 
 /* ---- Small screens ---- */

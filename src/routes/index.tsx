@@ -29,12 +29,42 @@ function SearchPage() {
 	const selectSong = useCallback(
 		async (song: SongResult) => {
 			try {
+				// Fetch chord data from Songsterr
+				const sourceId = String(song.songId);
+				const chordsRes = await fetch(`/api/songsterr/api/chords/${sourceId}`);
+				let chords = "";
+				let artworkUrl: string | null = null;
+				if (chordsRes.ok) {
+					const chordsData = await chordsRes.json();
+					if (chordsData.chordpro) {
+						const cpRes = await fetch(
+							`/api/chordpro/${sourceId}/${chordsData.chordsRevisionId}/${chordsData.chordpro}.chordpro`,
+						);
+						if (cpRes.ok) chords = await cpRes.text();
+					}
+				}
+
+				// Fetch artwork from iTunes
+				try {
+					const query = encodeURIComponent(`${song.artist} ${song.title}`);
+					const itunesRes = await fetch(`/api/itunes/search?term=${query}&entity=song&limit=1`);
+					if (itunesRes.ok) {
+						const itunesData = await itunesRes.json();
+						if (itunesData.results?.[0]?.artworkUrl100) {
+							artworkUrl = itunesData.results[0].artworkUrl100.replace("100x100", "600x600");
+						}
+					}
+				} catch {
+					// Artwork is non-critical
+				}
+
 				const libSong = await recordPlay({
 					source: "songsterr",
-					sourceId: String(song.songId),
+					sourceId,
 					title: song.title,
 					artist: song.artist,
-					chords: "",
+					chords,
+					artworkUrl,
 				});
 				navigate({
 					to: "/play/$artistSlug/$titleSlug",

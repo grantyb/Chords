@@ -259,14 +259,22 @@ library.put("/songs/:id", async (c) => {
 
 	const newSpeed: number | null =
 		typeof body.speed === "number" ? body.speed : null;
+	const newChords: string | null =
+		typeof body.chords === "string" ? body.chords : null;
 
-	if (newSpeed === null) {
+	if (newSpeed === null && newChords === null) {
 		return c.json({ error: "No valid fields to update" }, 400);
 	}
 
+	const setClauses = [];
+	if (newSpeed !== null) setClauses.push(sql`speed = ${newSpeed}`);
+	if (newChords !== null) setClauses.push(sql`chords = ${newChords}`);
+
+	const setFragment = setClauses.reduce((a, b) => sql`${a}, ${b}`);
+
 	const rows = await sql<SongRow[]>`
     UPDATE songs SET
-      speed = ${newSpeed}
+      ${setFragment}
     WHERE id = ${id} AND user_id = ${userId} AND deleted_at IS NULL
     RETURNING *
   `;

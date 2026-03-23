@@ -128,7 +128,7 @@ export async function toggleFavourite(id: string): Promise<LibrarySong> {
 
 export async function updateSongPrefs(
 	id: string,
-	prefs: { speed?: number },
+	prefs: { speed?: number; chords?: string },
 ): Promise<LibrarySong> {
 	const res = await fetch(`/api/library/songs/${id}`, {
 		method: "PUT",

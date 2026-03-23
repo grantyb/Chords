@@ -1,10 +1,21 @@
-import { createRoute, useRouter } from "@tanstack/react-router";
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { createRoute, useNavigate, Outlet } from "@tanstack/react-router";
+import { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { protectedLayout } from "./_protected";
 import { parseChordPro } from "../chordpro";
 import { HeartIcon } from "../components/HeartIcon";
+import { EditChordsModal } from "../components/EditChordsModal";
 import { fetchSongBySlug, recordSession, toggleFavourite, updateSongPrefs } from "../lib/api";
 import type { ParsedSong, LibrarySong } from "../types";
+
+interface SongContext {
+	librarySong: LibrarySong | null;
+	setLibrarySong: (song: LibrarySong) => void;
+	song: ParsedSong | null;
+	setSong: (song: ParsedSong) => void;
+	resetPlayback: () => void;
+}
+
+const SongCtx = createContext<SongContext | null>(null);
 
 export const playRoute = createRoute({
 	getParentRoute: () => protectedLayout,
@@ -12,52 +23,30 @@ export const playRoute = createRoute({
 	component: SongPage,
 });
 
-async function fetchArtwork(artist: string, title: string): Promise<string | null> {
-	try {
-		const query = encodeURIComponent(`${artist} ${title}`);
-		const res = await fetch(`/api/itunes/search?term=${query}&entity=song&limit=1`);
-		if (!res.ok) return null;
-		const data = await res.json();
-		if (data.results && data.results.length > 0) {
-			const url = data.results[0].artworkUrl100;
-			return url ? url.replace("100x100", "600x600") : null;
-		}
-	} catch {
-		// Artwork is non-critical
+export const editChordsRoute = createRoute({
+	getParentRoute: () => playRoute,
+	path: "/edit",
+	component: EditChordsPage,
+});
+
+
+function goBack(navigate: ReturnType<typeof useNavigate>) {
+	if (window.history.length > 1) {
+		window.history.back();
+	} else {
+		navigate({ to: "/chords" });
 	}
-	return null;
-}
-
-interface ChordProResult {
-	raw: string;
-	artist?: string;
-	title?: string;
-}
-
-async function fetchChordPro(sourceId: string): Promise<ChordProResult> {
-	const chordsRes = await fetch(`/api/songsterr/api/chords/${sourceId}`);
-	if (!chordsRes.ok) throw new Error("Failed to fetch chord info");
-	const chordsData = await chordsRes.json();
-
-	const chordproKey = chordsData.chordpro;
-	if (!chordproKey) throw new Error("No ChordPro data available for this song");
-
-	const chordsRevisionId = chordsData.chordsRevisionId;
-
-	const cpRes = await fetch(`/api/chordpro/${sourceId}/${chordsRevisionId}/${chordproKey}.chordpro`);
-	if (!cpRes.ok) throw new Error("Failed to fetch ChordPro data");
-	const raw = await cpRes.text();
-	return { raw, artist: chordsData.artist, title: chordsData.title };
 }
 
 function SongPage() {
-	const router = useRouter();
 	const { artistSlug, titleSlug } = playRoute.useParams();
 	const [song, setSong] = useState<ParsedSong | null>(null);
 	const [artworkUrl, setArtworkUrl] = useState<string | null>(null);
 	const [librarySong, setLibrarySong] = useState<LibrarySong | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
+
+	const navigate = useNavigate();
 
 	const [playing, setPlaying] = useState(false);
 	const [speed, setSpeed] = useState(1);
@@ -89,36 +78,15 @@ function SongPage() {
 	useEffect(() => {
 		(async () => {
 			try {
-				// 1. Load library record by slug
 				const libSong = await fetchSongBySlug(artistSlug, titleSlug);
 				setLibrarySong(libSong);
 				if (libSong.speed !== 1) setSpeed(libSong.speed);
 				if (libSong.artworkUrl) setArtworkUrl(libSong.artworkUrl);
 
-				// 2. Fetch chord data using source info
-				if (libSong.source === "songsterr" && libSong.sourceId) {
-					const { raw, artist, title } = await fetchChordPro(libSong.sourceId);
-					const parsed = parseChordPro(raw);
-					if (!parsed.artist && artist) parsed.artist = artist;
-					if (!parsed.title && title) parsed.title = title;
-					if (!parsed.artist) parsed.artist = libSong.artist;
-					if (!parsed.title) parsed.title = libSong.title;
-					setSong(parsed);
-
-					// Fetch artwork if we don't have it
-					if (!libSong.artworkUrl) {
-						const a = parsed.artist || libSong.artist;
-						const t = parsed.title || libSong.title;
-						fetchArtwork(a, t).then(setArtworkUrl);
-					}
-				} else {
-					// Non-songsterr source: just show library metadata
-					setSong({
-						title: libSong.title,
-						artist: libSong.artist,
-						lines: [],
-					});
-				}
+				const parsed = parseChordPro(libSong.chords);
+				if (!parsed.artist) parsed.artist = libSong.artist;
+				if (!parsed.title) parsed.title = libSong.title;
+				setSong(parsed);
 			} catch (err) {
 				setError(err instanceof Error ? err.message : "Failed to load song");
 			} finally {
@@ -317,7 +285,7 @@ function SongPage() {
 		return (
 			<div className="error-page">
 				<p>{error}</p>
-				<button className="back-link" onClick={() => router.history.back()}>
+				<button className="back-link" onClick={() => goBack(navigate)}>
 					&larr; Back
 				</button>
 			</div>
@@ -331,7 +299,7 @@ function SongPage() {
 	return (
 		<div className="song-page">
 			<nav className="song-nav">
-				<button className="back-link" onClick={() => router.history.back()}>
+				<button className="back-link" onClick={() => goBack(navigate)}>
 					&larr;
 				</button>
 				<div className="song-info">
@@ -339,16 +307,24 @@ function SongPage() {
 					{song.artist && <span className="nav-artist">{song.artist}</span>}
 				</div>
 				{librarySong && (
-					<button
-						className={`fav-btn ${librarySong.isFavourite ? "is-fav" : ""}`}
-						onClick={() => {
-							toggleFavourite(librarySong.id)
-								.then(setLibrarySong)
-								.catch(() => {});
-						}}
-					>
-						<HeartIcon />
-					</button>
+					<>
+						<button
+							className="edit-btn"
+							onClick={() => navigate({ to: "/play/$artistSlug/$titleSlug/edit", params: { artistSlug, titleSlug } })}
+						>
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+						</button>
+						<button
+							className={`fav-btn ${librarySong.isFavourite ? "is-fav" : ""}`}
+							onClick={() => {
+								toggleFavourite(librarySong.id)
+									.then(setLibrarySong)
+									.catch(() => {});
+							}}
+						>
+							<HeartIcon />
+						</button>
+					</>
 				)}
 			</nav>
 
@@ -458,6 +434,58 @@ function SongPage() {
 					</button>
 				</div>
 			</div>
+
+			<SongCtx.Provider value={{
+				librarySong,
+				setLibrarySong,
+				song,
+				setSong,
+				resetPlayback: () => {
+					playRef.current.chordIdx = 0;
+					playRef.current.elapsed = 0;
+					playRef.current.lastRenderedChord = -1;
+					playRef.current.totalChords = 0;
+					chordElements.current = [];
+					chordToLineIdx.current = [];
+					chordWordCounts.current = [];
+					setActiveChordIdx(0);
+				},
+			}}>
+				<Outlet />
+			</SongCtx.Provider>
 		</div>
+	);
+}
+
+function EditChordsPage() {
+	const ctx = useContext(SongCtx)!;
+	const navigate = useNavigate();
+	const { artistSlug, titleSlug } = playRoute.useParams();
+
+	const closeEditor = () => {
+		if (window.history.length > 1) {
+			window.history.back();
+		} else {
+			navigate({ to: "/play/$artistSlug/$titleSlug", params: { artistSlug, titleSlug }, replace: true });
+		}
+	};
+
+	if (!ctx.librarySong) return null;
+
+	return (
+		<EditChordsModal
+			chords={ctx.librarySong.chords}
+			onClose={closeEditor}
+			onSave={async (newChords) => {
+				const updated = await updateSongPrefs(ctx.librarySong!.id, { chords: newChords });
+				ctx.setLibrarySong(updated);
+				const parsed = parseChordPro(newChords);
+				if (!parsed.artist) parsed.artist = updated.artist;
+				if (!parsed.title) parsed.title = updated.title;
+				ctx.setSong(parsed);
+				ctx.resetPlayback();
+				closeEditor();
+			}}
+		/>
 	);
 }
