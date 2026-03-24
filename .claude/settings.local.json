@@ -20,7 +20,16 @@
       "Bash(psql:*)",
       "Bash(git reset:*)",
       "Bash(pnpm exec:*)",
-      "Bash(echo:*)"
+      "Bash(echo:*)",
+      "Bash(chmod:*)",
+      "Bash(brew install:*)",
+      "Bash(xcodegen generate:*)",
+      "Bash(xcodebuild build:*)",
+      "Bash(sudo xcodebuild:*)",
+      "Bash(xcodebuild:*)",
+      "Bash(swift --version)",
+      "Bash(xcrun simctl:*)",
+      "Bash(xcrun:*)"
     ]
   }
 }
